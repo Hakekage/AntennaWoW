@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📡 Antenna Visualizer - Vercel</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+        
+        h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            color: #333;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+        }
+        
+        .card h2 {
+            color: #2c3e50;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #3498db;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #34495e;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        input:focus, select:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+        
+        .coord-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 25px 0;
+        }
+        
+        button {
+            padding: 16px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            color: white;
+        }
+        
+        .btn-tertiary {
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+            color: white;
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+        
+        .stats {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+        }
+        
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .tech-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            margin: 3px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .legend {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+        }
+        
+        .loading {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .loading-content {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            color: #333;
+        }
+        
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3498db;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .results {
+            display: none;
+        }
+        
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .tech-card {
+            padding: 15px;
+            border-radius: 10px;
+            color: white;
+            text-align: center;
+        }
+        
+        .tech-card h3 {
+            margin-bottom: 10px;
+            font-size: 1.5em;
+        }
+        
+        .tech-card .count {
+            font-size: 2em;
+            font-weight: bold;
+        }
+        
+        .range-slider {
+            margin: 20px 0;
+        }
+        
+        .range-value {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        
+        .range-value span {
+            font-weight: bold;
+            color: #3498db;
+            font-size: 1.2em;
+        }
+        
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 10px;
+            border-radius: 5px;
+            background: linear-gradient(to right, #3498db, #9b59b6);
+            outline: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: white;
+            border: 3px solid #3498db;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-satellite-dish"></i> Antenna Visualizer</h1>
+            <p class="subtitle">Visualizza antenne cellulari in Italia con database CSV.gz</p>
+        </header>
+        
+        <div class="main-content">
+            <!-- Colonna Sinistra: Configurazione -->
+            <div class="card">
+                <h2><i class="fas fa-cogs"></i> Configurazione Ricerca</h2>
+                
+                <div class="form-group">
+                    <label for="city"><i class="fas fa-city"></i> Città</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="city" placeholder="Es: Roma, Milano, Palazzolo sull'Oglio" value="Palazzolo sull'Oglio">
+                        <button onclick="geocodeCity()" style="background: #2ecc71; padding: 10px 15px; border-radius: 8px; font-size: 14px;">
+                            <i class="fas fa-search-location"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label><i class="fas fa-map-marker-alt"></i> Coordinate</label>
+                    <div class="coord-inputs">
+                        <input type="number" id="lat" placeholder="Latitudine" step="0.000001" value="45.595">
+                        <input type="number" id="lon" placeholder="Longitudine" step="0.000001" value="9.881">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="tech"><i class="fas fa-microchip"></i> Tecnologia</label>
+                    <select id="tech">
+                        <option value="all">🌍 Tutte le tecnologie</option>
+                        <option value="2G">🔵 2G (Blu - Portata Lunga)</option>
+                        <option value="3G">🟠 3G (Arancione - Portata Media)</option>
+                        <option value="4G">🟢 4G (Verde - Portata Corta)</option>
+                        <option value="5G">🟣 5G (Viola - Portata Molto Corta)</option>
+                    </select>
+                </div>
+                
+                <div class="range-slider">
+                    <div class="range-value">
+                        <span><i class="fas fa-ruler"></i> Raggio di ricerca</span>
+                        <span id="radius-value">50</span> km
+                    </div>
+                    <input type="range" id="radius" min="10" max="100" value="50">
+                </div>
+                
+                <div class="button-group">
+                    <button class="btn-primary" onclick="searchAntennas()">
+                        <i class="fas fa-search"></i> Cerca Antenne
+                    </button>
+                    <button class="btn-secondary" onclick="openInteractiveMap()">
+                        <i class="fas fa-map"></i> Mappa Interattiva
+                    </button>
+                </div>
+                
+                <button class="btn-tertiary" onclick="generateMapHTML()">
+                    <i class="fas fa-download"></i> Scarica Mappa HTML
+                </button>
+            </div>
+            
+            <!-- Colonna Destra: Risultati -->
+            <div class="card results" id="results-panel">
+                <h2><i class="fas fa-chart-bar"></i> Risultati</h2>
+                
+                <div class="stats">
+                    <div class="stat-item">
+                        <span>Antenne trovate:</span>
+                        <span id="antenna-count">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>Raggio ricerca:</span>
+                        <span id="current-radius">50 km</span>
+                    </div>
+                    <div class="stat-item">
+                        <span>Tecnologia:</span>
+                        <span id="current-tech">Tutte</span>
+                    </div>
+                </div>
+                
+                <h3 style="margin-top: 20px;">📊 Distribuzione per Tecnologia</h3>
+                <div id="tech-stats" class="tech-grid">
+                    <!-- Le card delle tecnologie verranno aggiunte qui -->
+                </div>
+                
+                <div id="map-buttons" style="margin-top: 25px; text-align: center;">
+                    <!-- I pulsanti per le mappe verranno aggiunti qui -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Legenda -->
+        <div class="card">
+            <h2><i class="fas fa-palette"></i> Legenda</h2>
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #0010FF;"></div>
+                    <span>2G - Portata Lunga</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #FF5500;"></div>
+                    <span>3G - Portata Media</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #00FF22;"></div>
+                    <span>4G - Portata Corta</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #FF00CC;"></div>
+                    <span>5G - Portata Molto Corta</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #3498db;"></div>
+                    <span>Posizione Centrale</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #4285F4; opacity: 0.3;"></div>
+                    <span>Area di Ricerca</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Loading Overlay -->
+    <div id="loading" class="loading">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <h3 id="loading-text">Caricamento in corso...</h3>
+        </div>
+    </div>
+    
+    <script>
+        // Variabili globali
+        let currentAntennas = [];
+        let currentConfig = {};
+        
+        // Inizializza quando la pagina è caricata
+        document.addEventListener('DOMContentLoaded', function() {
+            // Aggiorna slider
+            const radiusSlider = document.getElementById('radius');
+            const radiusValue = document.getElementById('radius-value');
+            
+            radiusSlider.addEventListener('input', function(e) {
+                radiusValue.textContent = e.target.value;
+            });
+            
+            // Cerca automaticamente all'avvio
+            setTimeout(() => {
+                searchAntennas();
+            }, 500);
+        });
+        
+        // Mostra/Nascondi loading
+        function showLoading(show, text = "Caricamento in corso...") {
+            const overlay = document.getElementById('loading');
+            const textEl = document.getElementById('loading-text');
+            
+            textEl.textContent = text;
+            overlay.style.display = show ? 'flex' : 'none';
+        }
+        
+        // Geocoding città
+        async function geocodeCity() {
+            const city = document.getElementById('city').value.trim();
+            
+            if (!city) {
+                alert('Inserisci una città');
+                return;
+            }
+            
+            showLoading(true, `Ricerca ${city}...`);
+            
+            try {
+                const response = await fetch(`/api/geocode?city=${encodeURIComponent(city)}`);
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    document.getElementById('lat').value = data.lat;
+                    document.getElementById('lon').value = data.lon;
+                    alert(`📍 Trovato: ${data.display_name}`);
+                } else {
+                    alert('Città non trovata');
+                }
+            } catch (error) {
+                alert('Errore: ' + error.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Ricerca antenne
+        async function searchAntennas() {
+            try {
+                const lat = document.getElementById('lat').value;
+                const lon = document.getElementById('lon').value;
+                const radius = document.getElementById('radius').value;
+                const tech = document.getElementById('tech').value;
+                
+                if (!lat || !lon || isNaN(parseFloat(lat)) || isNaN(parseFloat(lon))) {
+                    alert('Coordinate non valide');
+                    return;
+                }
+                
+                showLoading(true, `Ricerca antenne in corso...`);
+                
+                // Salva configurazione corrente
+                currentConfig = { lat, lon, radius, tech };
+                
+                const response = await fetch(`/api/search?lat=${lat}&lon=${lon}&radius=${radius}&tech=${tech}`);
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    currentAntennas = data.antennas;
+                    
+                    // Mostra pannello risultati
+                    document.getElementById('results-panel').style.display = 'block';
+                    
+                    // Aggiorna statistiche
+                    updateStats(data);
+                    
+                    // Mostra distribuzione tecnologie
+                    displayTechStats(data.tech_stats, data.count);
+                    
+                    // Mostra pulsanti mappa
+                    displayMapButtons(data);
+                    
+                    alert(`✅ Trovate ${data.count} antenne`);
+                } else {
+                    alert('Errore: ' + data.message);
+                }
+            } catch (error) {
+                alert('Errore di connessione: ' + error.message);
+                console.error(error);
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // Aggiorna statistiche
+        function updateStats(data) {
+            document.getElementById('antenna-count').textContent = data.count;
+            document.getElementById('current-radius').textContent = data.radius_km + ' km';
+            document.getElementById('current-tech').textContent = 
+                data.technology === 'all' ? 'Tutte' : data.technology;
+        }
+        
+        // Mostra distribuzione tecnologie
+        function displayTechStats(techStats, total) {
+            const container = document.getElementById('tech-stats');
+            container.innerHTML = '';
+            
+            const techColors = {
+                '2G': '#0010FF',
+                '3G': '#FF5500',
+                '4G': '#00FF22',
+                '5G': '#FF00CC'
+            };
+            
+            for (const [tech, count] of Object.entries(techStats)) {
+                const percentage = ((count / total) * 100).toFixed(1);
+                const color = techColors[tech] || '#777777';
+                
+                const card = document.createElement('div');
+                card.className = 'tech-card';
+                card.style.background = `linear-gradient(135deg, ${color}, ${color}99)`;
+                card.innerHTML = `
+                    <h3>${tech}</h3>
+                    <div class="count">${count}</div>
+                    <div>${percentage}%</div>
+                `;
+                
+                container.appendChild(card);
+            }
+        }
+        
+        // Mostra pulsanti mappa
+        function displayMapButtons(data) {
+            const container = document.getElementById('map-buttons');
+            container.innerHTML = '';
+            
+            // Pulsante mappa interattiva
+            const interactiveBtn = document.createElement('button');
+            interactiveBtn.className = 'btn-primary';
+            interactiveBtn.style.marginRight = '10px';
+            interactiveBtn.innerHTML = '<i class="fas fa-map-marked-alt"></i> Mappa Interattiva';
+            interactiveBtn.onclick = () => openInteractiveMap();
+            
+            // Pulsante scarica HTML
+            const downloadBtn = document.createElement('button');
+            downloadBtn.className = 'btn-secondary';
+            downloadBtn.innerHTML = '<i class="fas fa-file-download"></i> Scarica Mappa';
+            downloadBtn.onclick = () => generateMapHTML();
+            
+            container.appendChild(interactiveBtn);
+            container.appendChild(downloadBtn);
+        }
+        
+        // Apri mappa interattiva
+        function openInteractiveMap() {
+            if (!currentConfig.lat || !currentConfig.lon) {
+                alert('Prima effettua una ricerca');
+                return;
+            }
+            
+            const url = `/map?lat=${currentConfig.lat}&lon=${currentConfig.lon}&radius=${currentConfig.radius}&tech=${currentConfig.tech}`;
+            window.open(url, '_blank');
+        }
+        
+        // Genera e scarica mappa HTML
+        async function generateMapHTML() {
+            if (currentAntennas.length === 0) {
+                alert('Prima effettua una ricerca');
+                return;
+            }
+            
+            showLoading(true, 'Generazione mappa HTML...');
+            
+            try {
+                const response = await fetch('/api/generate_map', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        antennas: currentAntennas,
+                        center_lat: currentConfig.lat,
+                        center_lon: currentConfig.lon,
+                        radius_km: currentConfig.radius,
+                        technology: currentConfig.tech
+                    })
+                });
+                
+                if (response.ok) {
+                    // Scarica il file
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    
+                    a.href = url;
+                    a.download = `antenne_${currentConfig.lat}_${currentConfig.lon}_${currentConfig.radius}km.html`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                    
+                    alert('✅ Mappa scaricata con successo!');
+                } else {
+                    const error = await response.json();
+                    alert('Errore: ' + error.message);
+                }
+            } catch (error) {
+                alert('Errore: ' + error.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+    </script>
+</body>
+</html>
